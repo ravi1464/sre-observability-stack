@@ -1,0 +1,52 @@
+groups:
+  - name: sre-demo-alerts
+    rules:
+
+    # Golden Signal 1 - Error Rate (SLO breach warning)
+    - alert: HighErrorRate
+      expr: |
+        rate(flask_http_request_total{status="500"}[5m])
+        /
+        rate(flask_http_request_total[5m]) > 0.10
+      for: 2m
+      labels:
+        severity: critical
+      annotations:
+        summary: "High error rate detected"
+        description: "Error rate above 10% for 2 minutes - SLO at risk"
+
+    # Golden Signal 2 - Latency (p99 > 1 second)
+    - alert: HighLatency
+      expr: |
+        histogram_quantile(0.99,
+          rate(flask_http_request_duration_seconds_bucket[5m])) > 1.0
+      for: 2m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High p99 latency detected"
+        description: "p99 latency above 1 second for 2 minutes"
+
+    # Golden Signal 3 - Saturation (memory)
+    - alert: HighMemoryUsage
+      expr: |
+        process_resident_memory_bytes / 1024 / 1024 > 200
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: "High memory usage"
+        description: "App memory usage above 200MB"
+
+    # SLO Breach - Availability
+    - alert: SLOAvailabilityBreach
+      expr: |
+        rate(flask_http_request_total{status="500"}[1h])
+        /
+        rate(flask_http_request_total[1h]) > 0.001
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: "SLO Availability breach risk"
+        description: "Error budget burning faster than expected. Monthly SLO at risk."
